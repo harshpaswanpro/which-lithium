@@ -50,3 +50,5 @@ npm install && npm run build
 All packs and costs are made up (`config.yml`). I had no company data. In the simulation the model learns from packs like the ones it later sees, which is kinder than real life. Real packs can also be swollen, wet or still charged, so safety checks come first. A real trial would start with a table of the packs that were already opened: label, voltage, size, weight and what was inside.
 
 A practice project by Harsh Paswan. Not connected to any company.
+
+**[See all my projects](https://harshpaswanpro.github.io/)** in one room.
