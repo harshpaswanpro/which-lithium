@@ -1,0 +1,42 @@
+import { $, calm, makeStage, makeSound, veil } from './stage.js'
+import { makeYard, SKIP } from './yard.js'
+import D from './data.json'
+import { RULES, truck, play, chance, bill, decide } from './model.js'
+
+const C = D.config, W = D.score, SEEDS = [137, 158, 195], FROM = ['Scooter', 'E-rickshaw', 'Storage box'], NAME = { label: 'Trust the label, guess the rest', gaps: 'Trust the label, test the rest', score: 'Score, test the unsure ones', all: 'Test every pack' }, LANE = { nickel: 'Nickel', iron: 'Iron phosphate' }
+const st = makeStage($('gl'), 'yard.jpg'), snd = makeSound($('sound')); let H = null, mode = 'intro', round = 0, now = null, rule = 'score', cost = 150, lock = 0
+const tall = () => innerWidth < innerHeight, rs = x => '₹' + Math.round(x).toLocaleString('en-IN'), VIEW = { intro: () => tall() ? [[1.1, 2.3, 7.6], [1.1, .35, -4], 62] : [[-1.6, 1.75, 4.6], [-.95, 1.55, -5], 52], play: () => tall() ? [[.25, 2.7, 6.3], [.25, .1, -.6], 60] : [[-.55, 2.15, 4.1], [-.72, 1.12, -1.2], 54], cmp: () => tall() ? [[0, 16, 13], [0, 0, 4.4], 58] : [[0, 5.2, 6.7], [0, -.15, -.35], 54] }
+const show = m => { for (const k of ['intro', 'play', 'cmp']) $(k).hidden = k !== m; st.pins([]) }, goto = (v, t = 1.5) => { mode = v; st.fly(...VIEW[v](), t, .08) }
+
+// ---------- ten packs ----------
+function begin() { const ps = truck(C, SEEDS[round++ % SEEDS.length], 10); now = { ps, i: 0, hows: [], tests: 0, known: false }; H?.mode('line'); H?.load(ps); show('play'); goto('play', mode === 'intro' ? 1.5 : .6); snd.room(.03, 500); turn() }
+function turn(note = '') {
+  const p = now.ps[now.i]; now.known = false; H?.turn(now.i); H?.screen(`${p.volts.toFixed(1)} V`, `${p.dense.toFixed(2)} kg/L`); st.shadows(); $('count').textContent = `Pack ${now.i + 1} of 10`
+  $('msg').textContent = note || (now.i ? '' : 'Find out what is inside. A mistake is expensive: nickel is lost, or iron gets into the clean batch.')
+  $('facts').innerHTML = `<tr><td>Came from</td><td>${FROM[p.s]}</td></tr><tr><td>Label</td><td>${p.label ? p.label > 0 ? 'LFP (iron phosphate)' : 'NMC (nickel)' : 'Cannot be read'}</td></tr><tr><td>Voltage</td><td>${p.volts.toFixed(1)} V</td></tr><tr><td>Weight in a litre</td><td>${p.dense.toFixed(2)} kg</td></tr><tr><td>Weight</td><td>${Math.round(p.kg)} kg</td></tr>`
+  $('hint').hidden = false; $('end').innerHTML = ''; $('acts').innerHTML = `<button class="ni" id="ni">Nickel</button><button class="fe" id="fe">Iron phosphate</button><button id="tst">Open and test, ${rs(C.test)}</button>`; $('ni').onclick = () => send('nickel'); $('fe').onclick = () => send('iron'); $('tst').onclick = test; $('ni').focus({ preventScroll: true }); pins()
+}
+function pins() { const L = now.hows.length, n = k => now.ps.filter((p, i) => i < L && now.to[i] === k).length; now.to ??= []; st.pins([{ at: [SKIP.nickel[0], 1.55, SKIP.nickel[2]], html: `Nickel<span>${n('nickel')} packs</span>`, cls: 'tag ni', go: () => mode === 'play' && !$('ni')?.disabled && send('nickel') }, { at: [SKIP.iron[0], 1.55, SKIP.iron[2]], html: `${tall() ? 'Iron' : 'Iron phosphate'}<span>${n('iron')} packs</span>`, cls: 'tag fe', go: () => mode === 'play' && !$('fe')?.disabled && send('iron') }]) }
+function test() { const p = now.ps[now.i]; now.known = true; now.tests++; snd.good(); H?.screen(p.iron ? 'LFP' : 'NMC', 'tested', p.iron ? '#ffb27d' : '#7de6f5'); $('msg').textContent = `One cell is open. It is ${p.iron ? 'iron phosphate' : 'nickel'}${p.label && (p.label > 0) !== p.iron ? ', so the label is wrong' : ''}.`; $('tst').disabled = true; $(p.iron ? 'ni' : 'fe').disabled = true; $(p.iron ? 'fe' : 'ni').focus({ preventScroll: true }) }
+function send(k) { if (lock || !now || now.i > 9) return; lock = 1; setTimeout(() => lock = 0, calm ? 50 : 350); now.to ??= []; now.to[now.i] = k; now.hows.push(now.known ? 'test' : k); H?.drop(now.i, k); snd.tone([190, 140], 'triangle', .08, .12, .25); now.i++; now.i < 10 ? turn() : finish() }
+function finish() {
+  const { ps, hows } = now, mine = ps.reduce((a, p, i) => a + bill(C, p, hows[i]), 0), bad = ps.filter((p, i) => hows[i] !== 'test' && p.iron !== (hows[i] === 'iron')), r = Object.fromEntries(RULES.map(k => [k, play(C, W, k, ps).cost])), rows = [['You', mine, 1], ['Score, test the unsure ones', r.score], ['Test every pack', r.all], ['Trust the label, test the rest', r.gaps]].sort((a, b) => a[1] - b[1]); bad.length ? snd.bad() : snd.good(); pins(); H?.screen('10 done', `${now.tests} tests`)
+  const lied = ps.filter(p => p.label && (p.label > 0) !== p.iron).length; $('count').textContent = 'The truck is empty'; $('msg').textContent = `${bad.length ? `${bad.length} ${bad.length === 1 ? 'pack' : 'packs'} went into the wrong skip` : 'Every pack went into the right skip'}, and you opened ${now.tests}. ${lied ? `${lied} ${lied === 1 ? 'label was' : 'labels were'} wrong today.` : ''}`; $('facts').innerHTML = ''; $('hint').hidden = true
+  $('end').innerHTML = `<p class="small">Cost of mistakes and tests</p><table>${rows.map(q => `<tr class="${q[2] ? 'me' : ''}"><td>${q[0]}</td><td>${rs(q[1])}</td></tr>`).join('')}</table>`; $('acts').innerHTML = '<button class="go" id="more">Compare on 100 packs</button><button id="again">Another truck</button>'; $('more').onclick = compare; $('again').onclick = begin; $('more').focus({ preventScroll: true })
+}
+
+// ---------- a hundred packs ----------
+const row = (r, t = cost) => D.table[`${r}-${t}`], PS = truck(C, 12)
+function compare() { veil(() => { H?.mode('many'); show('cmp'); goto('cmp', 0); snd.room(.03, 420); table(true) }) }
+function table(first) {
+  $('tabs').innerHTML = RULES.map(r => `<button data-r="${r}" aria-pressed="${r === rule}"><span>${NAME[r]}</span><b>${rs(row(r).cost)}</b><span>for a truck of 100 packs</span></button>`).join(''); $('tabs').querySelectorAll('button').forEach(b => b.onclick = () => { rule = b.dataset.r; table(); $('tabs').querySelector(`[data-r=${rule}]`).focus() })
+  const q = row(rule), wr = q.wrong < 10 ? q.wrong.toFixed(1) : Math.round(q.wrong); $('say').textContent = `On average ${wr} packs in the wrong place and ${Math.round(q.tests)} opened. ` + { label: 'Four labels in ten cannot be read, and one in ten is wrong because someone refilled the pack.', gaps: 'Every pack without a label is opened, but the wrong labels still get through.', score: 'A small model reads voltage, weight, origin and label together. It asks for a test only when a mistake would cost more.', all: 'No mistakes, but most of these tests tell you what you already knew.' }[rule] + ' On the ground is one truck: red packs are in the wrong place, and packs with a white lid were opened.'
+  $('knob').innerHTML = `<span>One test costs</span>${D.costs.map(t => `<button data-t="${t}" aria-pressed="${t === cost}">₹${t}</button>`).join('')}<button id="back">Play again</button>`; $('knob').querySelectorAll('[data-t]').forEach(b => b.onclick = () => { cost = +b.dataset.t; table(); $('knob').querySelector(`[data-t="${cost}"]`).focus() }); $('back').onclick = begin
+  const g = play({ ...C, test: cost }, W, rule, PS); H?.many(PS, g.hows, first === true && calm); st.shadows(); st.pins([{ at: [-2.65, tall() ? 1.5 : 1.1, -2.2], html: 'Nickel line', cls: 'tag ni' }, { at: [2.65, tall() ? 1.5 : 1.1, -2.2], html: tall() ? 'Iron line' : 'Iron phosphate line', cls: 'tag fe' }])
+}
+let f = 0; st.frame = (n, dt) => { if (H && H.frame(n, dt, calm) && ++f % 2 === 0) st.shadows(); else if (H && f % 2) { f++; st.shadows() } }
+st.resized = () => { if (!H || !st.home) return; st.fly(...VIEW[mode](), 0, .08); if (mode === 'cmp') table(true) }
+addEventListener('keydown', e => { if (mode !== 'play' || $('info').open) return; const b = { n: 'ni', i: 'fe', t: 'tst' }[e.key]; if (b && $(b) && !$(b).disabled) $(b).click() })
+$('start').onclick = begin; $('skip').onclick = compare; $('about').onclick = () => $('info').showModal(); $('shut').onclick = () => $('info').close(); st.free = .5
+document.fonts.load('800 40px Head').finally(() => { if (st.gl) { H = makeYard(); H.load(truck(C, 137, 10)); H.turn(0, true); H.screen('48.6 V', '1.62 kg/L'); H.frame(0, 0, true); st.scene(H.scene, { exposure: 1.08, bloom: .12, threshold: 1.3, vignette: .55 }) } st.start(); st.fly(...VIEW.intro(), 0, .2); if (H) { st.bake(H.scene, H.room, [0, 1.6, 2], .4); st.shadows() } })
+window.__go = { send, test, get now() { return now }, right: () => { const p = now.ps[now.i], d = decide(C, W, 'score', p); if (d === 'test') test(); lock = 0; send(d === 'test' ? p.iron ? 'iron' : 'nickel' : d) }, chance: p => chance(C, W, p) }

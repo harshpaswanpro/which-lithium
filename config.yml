@@ -1,0 +1,19 @@
+# Every number here is made up. The cell voltages and the general pattern follow textbooks.
+sources: [scooter, rickshaw, storage]
+mix: [0.45, 0.3, 0.25]          # where the packs come from
+iron: [0.25, 0.7, 0.8]          # share of iron phosphate (LFP) packs in each source
+kg: [[9, 22], [30, 50], [24, 60]]
+cells_iron: [[15, 16], [15, 16, 20], [8, 16]]      # cells in a row, iron phosphate
+cells_nickel: [[13, 14, 17], [13, 14, 17], [7, 14]] # cells in a row, nickel (NMC)
+volt_iron: [2.95, 3.32]         # one cell at rest, nearly empty to nearly full
+volt_nickel: [3.3, 4.0]
+dense_iron: [1.5, 0.16]         # kilograms in a litre of pack, and the spread
+dense_nickel: [1.85, 0.18]
+weak: 0.25                      # share of packs with dead cells, which lower the voltage
+label: 0.6                      # share of packs with a label that can be read
+label_wrong: 0.1                # some packs were refilled with other cells
+lose_nickel: 150                # rupees a kilogram when nickel and cobalt go down the iron line
+clean_iron: 60                  # rupees a kilogram to clean iron and phosphate out of the nickel line
+test: 150                       # rupees to open a pack and test one cell
+packs: 100                      # in one truck
+runs: 400
