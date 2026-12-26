@@ -1,5 +1,7 @@
 # Which lithium?
 
+> **Which old battery packs are worth opening for a test?** A small score opens 30 packs in 100 and sends about one to the wrong line.
+
 A truck of old battery packs arrives at a recycler. Some hold nickel and cobalt, some only iron phosphate, and each kind needs its own process. Many labels are gone, and some of the others are wrong. Which packs are worth opening for a test?
 
 **[Open the yard](https://harshpaswanpro.github.io/which-lithium/)**
